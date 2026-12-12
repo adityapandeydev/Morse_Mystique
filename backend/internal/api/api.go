@@ -18,6 +18,8 @@ import (
 type Config struct {
 	CookieSecure bool
 	TrustProxy   bool
+	// SiteDir is the built frontend. Empty serves the API alone.
+	SiteDir string
 }
 
 type Server struct {
@@ -59,6 +61,11 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("POST /api/runs/{id}/answers", s.player(s.answer))
 	mux.HandleFunc("POST /api/runs/{id}/stop", s.player(s.stopRun))
 	mux.HandleFunc("GET /api/runs/{id}/signals/{signal}/audio", s.player(s.audio))
+
+	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) { s.fail(w, r, store.ErrNotFound) })
+	if s.SiteDir != "" {
+		mux.Handle("/", site(s.SiteDir))
+	}
 
 	// Cookies carry the session, so writes from other sites are refused.
 	return s.observe(http.NewCrossOriginProtection().Handler(mux))

@@ -68,10 +68,11 @@ func run(log *slog.Logger, args []string) error {
 		return errors.New("usage: server [remove-player <callsign>]")
 	}
 
+	cfg := api.Config{CookieSecure: secure, TrustProxy: trustProxy, SiteDir: os.Getenv("SITE_DIR")}
 	go sweep(ctx, log, db)
 	return serve(ctx, log, &http.Server{
 		Addr:              addr,
-		Handler:           api.New(db, log, api.Config{CookieSecure: secure, TrustProxy: trustProxy}).Handler(),
+		Handler:           api.New(db, log, cfg).Handler(),
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      30 * time.Second,
