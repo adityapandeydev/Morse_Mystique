@@ -1,0 +1,1164 @@
+@import "tailwindcss";
+
+/*
+ * Motion: every duration is a whole number of dits, the unit of Morse timing.
+ * One dit at 10 words a minute is 120 ms. --n staggers items within a group.
+ */
+
+@theme {
+  --font-sans: "Figtree Variable", system-ui, sans-serif;
+  --font-display: "Gloock", Georgia, serif;
+
+  --color-coral: #ff6a4d;
+  --color-lamp: #fff2b3;
+  --color-ink: #062026;
+  --color-pale: #e9f6f2;
+}
+
+:root {
+  --dit: 120ms;
+  --dah: 360ms;
+  --travel: calc(var(--dit) * 10);
+  --out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --climb: cubic-bezier(0.75, 0, 0.2, 1);
+}
+
+/* Registered so that they can be animated. */
+@property --sky-top {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #071f2b;
+}
+@property --sky-low {
+  syntax: "<color>";
+  inherits: true;
+  initial-value: #0a3139;
+}
+@property --haze {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+    overflow: hidden;
+    background: #0a3139;
+  }
+
+  h1 {
+    font: 400 clamp(34px, 4.3vw, 64px) / 1.04 var(--font-display);
+    letter-spacing: -0.015em;
+    text-wrap: balance;
+    outline: none; /* focused by the camera, not by the keyboard */
+  }
+}
+
+@layer components {
+  /* ---- The tower: sky, floors and the camera ---- */
+
+  .tower {
+    position: relative;
+    height: 100%;
+    overflow: hidden;
+    color: var(--color-pale);
+    font-size: 17px;
+    font-weight: 500;
+    line-height: 1.55;
+    background: linear-gradient(var(--sky-top), var(--sky-low) 92%);
+    transition:
+      --sky-top calc(var(--dit) * 12),
+      --sky-low calc(var(--dit) * 12);
+
+    &[data-screen="base"] {
+      --sky-top: #2b3d66;
+      --sky-low: #f4967a;
+    }
+    &[data-screen="stairs"] {
+      --sky-top: #152b4d;
+      --sky-low: #8d5f80;
+    }
+    &[data-screen="watch"] {
+      --sky-top: #071f2b;
+      --sky-low: #2c7f86;
+    }
+    &[data-screen="dawn"] {
+      --sky-top: #5fb0c2;
+      --sky-low: #ffd3a8;
+    }
+    &[data-screen="chart"] {
+      --sky-top: #0a3139;
+      --sky-low: #0a3139;
+    }
+  }
+
+  .floor {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+
+    &[data-move] {
+      mask: linear-gradient(#0000, #000 var(--haze), #000 calc(100% - var(--haze)), #0000);
+      animation:
+        var(--move) var(--travel) var(--climb) both,
+        haze var(--travel) both;
+    }
+    &[data-move="enter-up"] {
+      --move: enter-up;
+    }
+    &[data-move="leave-up"] {
+      --move: leave-up;
+    }
+    &[data-move="enter-down"] {
+      --move: enter-down;
+    }
+    &[data-move="leave-down"] {
+      --move: leave-down;
+    }
+  }
+
+  .ui {
+    position: absolute;
+    inset: 0;
+    z-index: 1;
+    overflow-y: auto;
+    padding: 38px clamp(18px, 5vw, 76px) 28px;
+  }
+
+  .scene {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  .in {
+    animation: rise calc(var(--dit) * 5) calc(var(--dit) * (4 + var(--n, 0))) both var(--out);
+  }
+
+  /* ---- Controls ---- */
+
+  .mark {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font: 400 25px/1.04 var(--font-display);
+    white-space: nowrap;
+
+    svg {
+      width: 30px;
+      height: 30px;
+      overflow: visible;
+    }
+  }
+  .mark-beam {
+    transform-origin: 15px 11px;
+    animation: swing calc(var(--dit) * 20) ease-in-out infinite alternate;
+  }
+
+  .btn {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 58px;
+    padding: 0 30px;
+    overflow: hidden;
+    border-radius: 12px;
+    background: var(--color-coral);
+    color: #2b0a04;
+    font-weight: 700;
+    white-space: nowrap;
+    cursor: pointer;
+    box-shadow: 0 5px 0 #a93a24;
+    transition:
+      translate var(--dit),
+      box-shadow var(--dit);
+
+    > span {
+      position: relative;
+    }
+    &::before {
+      content: "";
+      position: absolute;
+      inset: -60% auto -60% -60%;
+      width: 44%;
+      background: var(--color-lamp);
+      transform: skewX(-24deg);
+      transition:
+        left calc(var(--dit) * 4) var(--out),
+        width calc(var(--dit) * 4) var(--out);
+    }
+    &:focus-visible::before {
+      left: -20%;
+      width: 150%;
+    }
+    /* On touch screens the hover state would stay on after a tap. */
+    @media (hover: hover) {
+      &:hover::before {
+        left: -20%;
+        width: 150%;
+      }
+    }
+    &:active {
+      translate: 0 5px;
+      box-shadow: 0 0 0 #a93a24;
+    }
+    &[aria-busy="true"]::before {
+      animation: search calc(var(--dit) * 8) ease-in-out infinite alternate;
+    }
+  }
+  .btn-small {
+    height: 48px;
+    padding: 0 24px;
+  }
+
+  .text-btn {
+    position: relative;
+    padding: 8px 0;
+    font-weight: 600;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &::after {
+      content: "";
+      position: absolute;
+      inset: auto 0 4px;
+      height: 2px;
+      background: currentColor;
+      transform-origin: 0;
+      transition: scale var(--dah) var(--out);
+    }
+    &:hover::after {
+      scale: 0.25 1;
+    }
+    &:active {
+      translate: 0 2px;
+    }
+  }
+
+  :is(.btn, .text-btn, .mark, .tabs a):focus-visible {
+    outline: 3px solid var(--color-lamp);
+    outline-offset: 4px;
+  }
+
+  .field {
+    display: block;
+    font-size: 15px;
+    font-weight: 600;
+
+    input {
+      display: block;
+      width: 100%;
+      height: 56px;
+      margin-top: 6px;
+      padding: 0 18px;
+      border-radius: 12px;
+      background: var(--color-pale);
+      color: var(--color-ink);
+      font-size: 17px;
+      outline: 0 solid var(--color-lamp);
+      transition: outline-width var(--dit);
+    }
+    input:focus {
+      outline-width: 4px;
+    }
+    input::placeholder {
+      color: #4b6a6d;
+      opacity: 1;
+    }
+  }
+
+  .notice {
+    padding: 10px 16px;
+    border-radius: 12px;
+    background: #2b1218;
+    color: var(--color-lamp);
+    font-size: 16px;
+    font-weight: 600;
+    animation: rise var(--dah) both var(--out);
+  }
+
+  /* A level to pick. Light fills the plate from the left when it is chosen. */
+  .plate {
+    position: relative;
+    display: grid;
+    grid-template-columns: auto 1fr;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 20px;
+    overflow: hidden;
+    border-radius: 12px;
+    background: #0d1f3b;
+    cursor: pointer;
+    transition:
+      color var(--dah),
+      translate var(--dah) var(--out);
+
+    > span {
+      position: relative;
+    }
+    input {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      cursor: pointer;
+    }
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0 -20% 0 -10%;
+      background: var(--color-lamp);
+      transform: translateX(-110%) skewX(-24deg);
+      transition: transform calc(var(--dit) * 4) var(--out);
+    }
+    @media (hover: hover) {
+      &:hover {
+        translate: 8px 0;
+      }
+    }
+    &:has(:checked) {
+      color: var(--color-ink);
+    }
+    &:has(:checked)::before {
+      transform: skewX(-24deg);
+    }
+    &:has(:focus-visible) {
+      outline: 3px solid var(--color-lamp);
+      outline-offset: 3px;
+    }
+  }
+
+  /* ---- Scenes ---- */
+
+  .scene text,
+  .chart-text {
+    font: 600 19px var(--font-sans);
+    fill: var(--color-pale);
+  }
+
+  .star {
+    animation: twinkle calc(var(--dit) * 18) calc(var(--n) * var(--dit)) infinite;
+  }
+  .wave {
+    animation: drift calc(var(--dit) * 60 / var(--wind, 1)) linear infinite;
+  }
+  .wave-back {
+    animation-duration: calc(var(--dit) * 40 / var(--wind, 1));
+    animation-direction: reverse;
+  }
+  .bob {
+    transform-box: fill-box;
+    transform-origin: 50% 100%;
+    animation: bob calc(var(--dit) * 24 / var(--wind, 1)) calc(var(--n) * -400ms) ease-in-out infinite alternate;
+  }
+  /* Rougher weather moves the sea faster and rocks the ships further. */
+  .sea[data-level="swell"] {
+    --wind: 1.5;
+    --rock: 2.2;
+  }
+  .sea[data-level="storm"] {
+    --wind: 2.4;
+    --rock: 3.6;
+  }
+
+  .halo,
+  .ship-lights {
+    opacity: 0;
+  }
+  .ship-lights {
+    transition: opacity calc(var(--dit) * 6);
+  }
+  .ship[data-state="solved"] .ship-lights {
+    opacity: 1;
+  }
+  .ship[data-state="locked"] {
+    opacity: 0.6;
+  }
+  .ship:is([data-state="locked"], [data-state="missed"]) :is(.ship-hull, .ship-top > *) {
+    fill: #0b3a43;
+  }
+  .ship:is([data-state="locked"], [data-state="missed"]) .ship-stripe {
+    opacity: 0;
+  }
+  .ship :is(.ship-hull, .ship-top > *, .ship-stripe) {
+    transition:
+      fill calc(var(--dit) * 6),
+      opacity calc(var(--dit) * 6);
+  }
+  .ship-label {
+    text-anchor: middle;
+    transition: opacity var(--dah);
+
+    text + text {
+      font-weight: 500;
+      opacity: 0.85;
+    }
+  }
+
+  .base-scene .sweep {
+    transform-origin: 1042px 222px;
+    animation: sweep calc(var(--dit) * 50) ease-in-out infinite;
+  }
+  .base-form {
+    display: grid;
+    gap: 16px;
+    width: min(400px, 100%);
+    margin-top: max(6vh, 24px);
+  }
+
+  .stairs-scene text {
+    font-size: 20px;
+    fill: #43202a;
+  }
+  /* The stops are the landings, measured along the stairs. */
+  .keeper {
+    offset-path: path("M905 852L1150 706L1035 694L800 506L905 494L1150 306");
+    offset-rotate: 0deg;
+    offset-distance: calc(30% + var(--landing) * 35%);
+    transition: offset-distance calc(var(--dit) * 14) var(--climb);
+
+    @starting-style {
+      offset-distance: 0%;
+    }
+  }
+  .lantern-glow {
+    opacity: 0.55;
+    transform-box: fill-box;
+    transform-origin: center;
+    transition:
+      opacity 60ms,
+      scale 60ms;
+  }
+  [data-lit] .lantern-glow {
+    opacity: 0.95;
+    scale: 1.3;
+  }
+  .stairs-panel {
+    display: grid;
+    gap: 20px;
+    width: min(440px, 100%);
+    margin-top: 11vh;
+  }
+  /* The links hang on the tower as a sign, so they need a ground of their own. */
+  .sign {
+    display: flex;
+    gap: 24px;
+    margin: -10px -20px -10px 0;
+    padding: 4px 20px;
+    border-radius: 12px;
+    background: #0d1f3b;
+  }
+  .stairs-rules {
+    display: grid;
+    gap: 8px;
+    padding-left: 20px;
+    list-style: disc;
+    font-size: 16px;
+  }
+
+  /* ---- On watch ---- */
+
+  .beam {
+    transform: rotate(var(--angle)) scaleY(var(--reach));
+    transform-origin: 720px 740px;
+    transition: transform calc(var(--dit) * 14) var(--climb);
+
+    polygon {
+      opacity: 0.55;
+      transition: opacity var(--dah);
+    }
+  }
+  .beam-search {
+    transform-origin: 720px 740px;
+    animation: find calc(var(--dit) * 14) both var(--climb);
+  }
+  /*
+   * Only the small lamp blinks with the code. The beam is far larger, and fast
+   * code would flash it often enough to be a risk for photosensitive players.
+   */
+  .contents:has([data-playing]) .beam polygon {
+    opacity: 1;
+  }
+  .ship[data-state="open"] .halo {
+    opacity: 0.4;
+  }
+  .ship[data-state="open"] .ship-label {
+    opacity: 0;
+  }
+  .halo {
+    transform-box: fill-box;
+    transform-origin: center;
+    transition:
+      opacity 40ms,
+      scale 40ms;
+  }
+  [data-lit] .ship[data-state="open"] .halo {
+    opacity: 1;
+    scale: 1.25;
+  }
+  .watch-scene :is(.ship, .ship-size, .fleet) {
+    transition: transform calc(var(--dit) * 10) var(--climb);
+  }
+
+  .watch-clock {
+    position: absolute;
+    top: 38px;
+    left: 50%;
+    translate: -50% 0;
+    color: var(--color-lamp);
+    font: 400 clamp(52px, 7.4vw, 108px) / 0.85 var(--font-display);
+    font-variant-numeric: tabular-nums;
+    pointer-events: none;
+    transition: color calc(var(--dit) * 10);
+
+    &[data-low] {
+      color: var(--color-coral);
+    }
+  }
+
+  .desk {
+    position: absolute;
+    bottom: 44px;
+    left: 50%;
+    z-index: 2;
+    display: grid;
+    grid-template-columns: 132px 1fr;
+    align-items: center;
+    gap: 22px 34px;
+    width: min(1000px, calc(100% - 36px));
+    translate: -50% 0;
+  }
+  .desk-title {
+    font-size: 34px;
+    animation: rise calc(var(--dit) * 5) both var(--out);
+  }
+
+  .lamp {
+    position: relative;
+    display: grid;
+    place-items: center;
+    aspect-ratio: 1;
+    overflow: hidden;
+    border-radius: 50%;
+    background: radial-gradient(circle at 50% 42%, #fffbe0, #ffe27a 70%);
+    box-shadow:
+      0 0 0 9px #d8573d,
+      0 10px 0 9px #7c2c1d;
+    cursor: pointer;
+    transition:
+      translate var(--dit),
+      box-shadow var(--dit);
+
+    svg {
+      position: relative;
+      width: 36%;
+      fill: #43160c;
+    }
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      background: repeating-linear-gradient(#b08a2c 0 3px, #0000 3px 18px);
+    }
+    &:hover::before {
+      animation: shutter var(--dah) steps(3) 2;
+    }
+    &[aria-busy="true"]::before {
+      animation: shutter var(--dah) steps(3) infinite;
+    }
+    &:active {
+      translate: 0 7px;
+      box-shadow:
+        0 0 0 9px #d8573d,
+        0 3px 0 9px #7c2c1d;
+    }
+    &:focus-visible {
+      outline: 4px solid #fff;
+      outline-offset: 12px;
+    }
+  }
+
+  .played {
+    height: 8px;
+    overflow: hidden;
+    border-radius: 8px;
+    background: #5a2a33;
+
+    i {
+      display: block;
+      height: 100%;
+      border-radius: 8px;
+      background: var(--color-lamp);
+      transform: translateX(-100%);
+      transition: transform var(--dah) var(--out);
+    }
+    [data-playing] & i {
+      transform: translateX(calc((var(--played, 0) - 1) * 100%));
+      transition: none;
+    }
+  }
+
+  .reply {
+    grid-column: 1 / -1;
+    display: flex;
+    gap: 14px;
+
+    input {
+      flex: 1;
+      min-width: 0;
+      height: 64px;
+      padding: 0 24px;
+      border-radius: 12px;
+      background: var(--color-pale);
+      color: var(--color-ink);
+      font-size: 24px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      outline: 0 solid var(--color-lamp);
+      transition: outline-width var(--dit);
+    }
+    input:focus {
+      outline-width: 4px;
+    }
+    input::placeholder {
+      color: #4b6a6d;
+      font-weight: 500;
+      letter-spacing: 0;
+      text-transform: none;
+      opacity: 1;
+    }
+    input[data-wrong] {
+      animation: refuse calc(var(--dit) * 3);
+    }
+    .btn {
+      height: 64px;
+    }
+  }
+
+  .shutters {
+    width: 100%;
+    max-width: none;
+    height: 100%;
+    max-height: none;
+    background: #04181d;
+    color: var(--color-pale);
+    font-size: 17px;
+    font-weight: 500;
+    line-height: 1.55;
+    animation: fade var(--dah) both;
+
+    &[open] {
+      display: grid;
+    }
+    &::backdrop {
+      background: none;
+    }
+  }
+  .slat {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: close-slat calc(var(--dit) * 5) calc(var(--dit) * (2 + var(--n) * 0.5)) both var(--out);
+  }
+
+  /* ---- Dawn ---- */
+
+  .rays {
+    transform-origin: 720px 590px;
+    animation: turn calc(var(--dit) * 600) linear infinite;
+  }
+  .sun {
+    animation: sunrise calc(var(--dit) * 22) both var(--out);
+  }
+  .sail {
+    animation: sail-in calc(var(--dit) * 14) calc(var(--dit) * (3 + var(--n) * 2)) both var(--out);
+  }
+  .dawn-scene text {
+    font-size: 21px;
+    fill: #fff;
+  }
+  .dawn-ui {
+    display: grid;
+    align-content: start;
+    justify-items: center;
+    gap: 2.4vh;
+    color: #0b3440;
+    text-align: center;
+
+    .text-btn:focus-visible,
+    .btn:focus-visible {
+      outline-color: #0b3440;
+    }
+  }
+  .dawn-time {
+    font: 400 min(23vw, 31vh) / 0.86 var(--font-display);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: -0.03em;
+  }
+  .dawn-log {
+    display: none;
+  }
+
+  /* ---- Chart room ---- */
+
+  .chart-ui {
+    display: grid;
+    grid-template-rows: auto auto minmax(0, 1fr);
+    gap: 24px;
+  }
+  .board {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 4vw;
+    min-height: 0;
+  }
+  .chart-text {
+    font-size: 16px;
+  }
+  .ring {
+    stroke-dasharray: 1000;
+    animation: draw calc(var(--dit) * 10) calc(var(--dit) * (1 + var(--n))) both var(--out);
+  }
+  .radar {
+    transform-origin: 60px 640px;
+    animation: radar calc(var(--dit) * 70) linear infinite;
+  }
+  .boat {
+    animation: moor calc(var(--dit) * 5) calc(var(--dit) * (2 + var(--n))) both var(--out);
+  }
+  .boat-rank {
+    display: none;
+  }
+  .boat-size {
+    transition: scale var(--dah) var(--out);
+
+    &[data-hovered] {
+      scale: 1.5;
+    }
+  }
+
+  .tabs {
+    position: relative;
+    display: grid;
+    grid-template-columns: repeat(var(--count), 1fr);
+    border-radius: 12px;
+    background: #06232a;
+
+    a {
+      position: relative;
+      padding: 10px 24px;
+      border-radius: 12px;
+      font-weight: 600;
+      text-align: center;
+      transition: color var(--dah);
+    }
+    a:hover {
+      color: var(--color-lamp);
+    }
+    a[aria-current] {
+      color: var(--color-ink);
+    }
+    &::before {
+      content: "";
+      position: absolute;
+      inset: 0 auto 0 0;
+      width: calc(100% / var(--count));
+      border-radius: 12px;
+      background: var(--color-lamp);
+      transform: translateX(calc(var(--i) * 100%));
+      transition: transform calc(var(--dit) * 4) var(--out);
+    }
+  }
+
+  .log {
+    overflow-y: auto;
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    thead {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: #0a3139;
+    }
+    th {
+      padding: 0 8px 8px 0;
+      color: #9cc9c6;
+      font-size: 14px;
+      font-weight: 600;
+      text-align: left;
+    }
+    td {
+      padding: 9px 8px 9px 0;
+      border-top: 1px solid #2b6066;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    td:last-child {
+      font: 400 20px/1 var(--font-display);
+      font-variant-numeric: tabular-nums;
+    }
+    tbody tr {
+      transition: background var(--dit);
+    }
+    tbody tr:hover {
+      background: #124650;
+    }
+    [data-you] {
+      color: var(--color-lamp);
+    }
+  }
+  .lights {
+    display: flex;
+    gap: 5px;
+
+    i {
+      width: 13px;
+      height: 13px;
+      border-radius: 50%;
+      background: #23555c;
+    }
+    i[data-on] {
+      background: var(--color-lamp);
+      animation: light-up var(--dah) calc(var(--dit) * (4 + var(--n))) both;
+    }
+  }
+
+  /* ---- Smaller and shorter windows ---- */
+
+  /* The tower only fits beside the panel when there is room for both. */
+  @media (min-width: 1200px) and (min-aspect-ratio: 8/5) {
+    .stairs-panel {
+      width: min(440px, 33vw);
+    }
+    .stairs-rules {
+      @apply sr-only;
+    }
+  }
+  @media not all and (min-width: 1200px) and (min-aspect-ratio: 8/5) {
+    .stairs-tower {
+      display: none;
+    }
+  }
+
+  /* Too narrow for all five ships: the view follows the one signalling. */
+  @media (max-aspect-ratio: 3/2) {
+    .fleet {
+      transform: translateX(calc(var(--offset) * -1));
+    }
+    .beam {
+      transform: none;
+    }
+  }
+
+  @media (max-width: 820px) {
+    .ui {
+      padding: 22px 18px 28px;
+    }
+    .mark {
+      font-size: 21px;
+    }
+    .base-form {
+      gap: 12px;
+      margin-top: 22px;
+    }
+    /* The lighthouse can be right behind this link. */
+    .base-form .text-btn {
+      padding: 8px 16px;
+      border-radius: 12px;
+      background: #2b3d66;
+    }
+    .base-form .text-btn::after {
+      inset-inline: 16px;
+    }
+    .base-scene {
+      inset: auto 0 0;
+      height: 50%;
+    }
+    .stairs-panel {
+      gap: 16px;
+      margin-top: 4vh;
+    }
+
+    .watch-scene {
+      top: -64px;
+    }
+    .floor:has(.watch-scene) {
+      background: linear-gradient(#0000 80%, #2b1218 80%);
+    }
+    .watch-clock {
+      top: 24px;
+    }
+    .desk {
+      grid-template-columns: 84px 1fr;
+      gap: 24px 22px;
+      bottom: 34px;
+    }
+    .desk-title {
+      font-size: 24px;
+    }
+    .reply {
+      flex-wrap: wrap;
+    }
+    .reply input {
+      flex: 1 0 100%;
+      font-size: 19px;
+    }
+    .reply .btn {
+      flex: 1;
+    }
+
+    .dawn-scene {
+      inset: auto 0 0;
+      height: 60%;
+      overflow: visible;
+    }
+    .dawn-scene .ship-label {
+      display: none;
+    }
+    .dawn-time {
+      font-size: 29vw;
+    }
+    .dawn-log {
+      display: grid;
+      gap: 6px;
+      width: min(320px, 100%);
+      margin-top: auto;
+      padding: 14px 20px;
+      border-radius: 12px;
+      background: #0b3440;
+      color: var(--color-pale);
+
+      li {
+        display: flex;
+        justify-content: space-between;
+      }
+    }
+
+    .chart-ui {
+      grid-template-rows: none;
+      align-content: start;
+    }
+    .board {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-rows: 42vh auto;
+    }
+    .log {
+      overflow: visible;
+    }
+    /* Names would be too small to read, and the table below has them. */
+    .chart-text {
+      font-size: 28px;
+    }
+    .boat-name {
+      display: none;
+    }
+    .boat-rank {
+      display: inline;
+    }
+  }
+
+  @media (max-width: 480px) {
+    .floor:not(:has(.base-scene)) .mark span {
+      display: none;
+    }
+  }
+
+  @media (max-height: 800px) and (min-width: 821px) {
+    .base-form {
+      gap: 12px;
+      margin-top: 20px;
+    }
+    .stairs-panel {
+      gap: 14px;
+      margin-top: 3vh;
+
+      h1 {
+        font-size: 44px;
+      }
+    }
+    .desk {
+      grid-template-columns: 104px 1fr;
+      gap: 14px 30px;
+      bottom: 24px;
+    }
+    .desk-title {
+      font-size: 29px;
+    }
+    .reply :is(input, .btn) {
+      height: 56px;
+    }
+  }
+}
+
+@keyframes enter-up {
+  from {
+    transform: translateY(-100%);
+  }
+}
+@keyframes leave-up {
+  to {
+    transform: translateY(100%);
+  }
+}
+@keyframes enter-down {
+  from {
+    transform: translateY(100%);
+  }
+}
+@keyframes leave-down {
+  to {
+    transform: translateY(-100%);
+  }
+}
+@keyframes haze {
+  25%,
+  70% {
+    --haze: 26%;
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    translate: 0 34px;
+  }
+}
+@keyframes fade {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes swing {
+  from {
+    transform: rotate(-16deg);
+  }
+  to {
+    transform: rotate(16deg);
+  }
+}
+@keyframes search {
+  from {
+    left: -60%;
+    width: 44%;
+  }
+  to {
+    left: 110%;
+    width: 44%;
+  }
+}
+@keyframes shutter {
+  50% {
+    background: repeating-linear-gradient(#b08a2c 0 16px, #0000 16px 18px);
+  }
+}
+@keyframes refuse {
+  25%,
+  75% {
+    translate: -12px;
+  }
+  50% {
+    translate: 12px;
+  }
+}
+@keyframes close-slat {
+  from {
+    transform: scaleY(0.12);
+  }
+}
+@keyframes twinkle {
+  50% {
+    opacity: 0.25;
+  }
+}
+@keyframes drift {
+  to {
+    transform: translateX(-240px);
+  }
+}
+@keyframes bob {
+  from {
+    transform: translateY(calc(var(--rock, 1) * -3px)) rotate(calc(var(--rock, 1) * -1.6deg));
+  }
+  to {
+    transform: translateY(calc(var(--rock, 1) * 3px)) rotate(calc(var(--rock, 1) * 1.6deg));
+  }
+}
+@keyframes sweep {
+  0%,
+  100% {
+    transform: scaleX(1);
+  }
+  50% {
+    transform: scaleX(-1) rotate(-4deg);
+  }
+}
+@keyframes find {
+  from {
+    transform: rotate(-58deg);
+  }
+  45% {
+    transform: rotate(46deg);
+  }
+}
+@keyframes sunrise {
+  from {
+    transform: translateY(260px);
+  }
+}
+@keyframes sail-in {
+  from {
+    transform: translateX(-700px);
+    opacity: 0;
+  }
+}
+@keyframes turn {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1000;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+@keyframes radar {
+  from {
+    transform: rotate(-25deg);
+  }
+  to {
+    transform: rotate(95deg);
+  }
+}
+@keyframes moor {
+  from {
+    opacity: 0;
+    translate: 60px -40px;
+  }
+}
+@keyframes light-up {
+  from {
+    background: #23555c;
+    scale: 0.4;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after,
+  *::backdrop {
+    animation-duration: 1ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+  }
+}

@@ -3,16 +3,55 @@
 Five Morse signals, one clock. Pick a level, listen, type what you hear and see
 how your time compares on the leaderboard.
 
+## Run it
+
+You need Go, Bun and Postgres.
+
+```sh
+cd frontend
+bun install
+bun run build
+
+cd ../backend
+cp .env.example .env     # then fill in the database URLs
+go run ./cmd/server      # creates the tables on first start
+```
+
+The site is now on http://localhost:5000. The Go server serves both the API and
+the built frontend from `SITE_DIR`, so there is one origin and no CORS.
+
+To work on the frontend, leave the server running and start `bun run dev` in
+`frontend/`. It passes `/api` on to port 5000.
+
+| Check | In `backend/` | In `frontend/` |
+|---|---|---|
+| Tests | `go test ./...` | `bun run test` |
+| Lint | `go vet ./...` | `bun run lint` |
+
+## Frontend
+
+React, TypeScript, Vite and Tailwind, in `frontend/`. The site is a lighthouse:
+every screen is a floor, and changing screen moves the camera up or down to it.
+
+| File | Holds |
+|---|---|
+| `src/api.ts` | requests and their types |
+| `src/session.ts` | who is signed in and their current run |
+| `src/route.ts` | which screen to show for a path and a session |
+| `src/Tower.tsx` | the camera that moves between screens |
+| `src/screens/` | one file per screen |
+| `src/scenes/` | the drawings behind them |
+| `src/sound/` | playing a signal and lighting the lamp with it |
+| `src/index.css` | theme, layout and motion |
+
+Every duration is a whole number of dits, the unit of Morse timing: one dit at
+10 words a minute is 120 ms. With reduced motion turned on, nothing moves. Only
+the small lamp blinks with the code, because flashing a large area that fast is
+a risk for photosensitive players.
+
 ## Backend
 
 Go and Postgres, in `backend/`.
-
-```sh
-cd backend
-cp .env.example .env     # then fill in the database URLs
-go run ./cmd/server      # creates the tables on first start
-go test ./...
-```
 
 To remove a player and all their runs: `go run ./cmd/server remove-player <callsign>`.
 
@@ -45,7 +84,7 @@ Each wrong answer adds 10 seconds. Runs rank by signals decoded, then by time.
 ### API
 
 Requests and replies are JSON. Errors look like `{"error": "run_over"}`. The
-session is an HttpOnly cookie, so serve the site and `/api` from one origin.
+session is an HttpOnly cookie.
 
 | Request | Body | Does |
 |---|---|---|
