@@ -5,23 +5,19 @@ how your time compares on the leaderboard.
 
 ## Run it
 
-You need Go, Bun and Postgres.
+You need Go, Bun and Postgres. Once, copy `backend/.env.example` to
+`backend/.env` and fill in the database URLs. Then, from this folder:
 
 ```sh
-cd frontend
-bun install
-bun run build
-
-cd ../backend
-cp .env.example .env     # then fill in the database URLs
-go run ./cmd/server      # creates the tables on first start
+bun dev
 ```
 
-The site is now on http://localhost:5000. The Go server serves both the API and
-the built frontend from `SITE_DIR`, so there is one origin and no CORS.
+That starts both servers and creates the tables on first start. Open the site at
+http://localhost:5173. Ctrl+C stops both.
 
-To work on the frontend, leave the server running and start `bun run dev` in
-`frontend/`. It passes `/api` on to port 5000.
+In production the Go server does everything: run `bun run build` in `frontend/`
+and the server hosts the result from `SITE_DIR`, so there is one origin and no
+CORS.
 
 | Check | In `backend/` | In `frontend/` |
 |---|---|---|

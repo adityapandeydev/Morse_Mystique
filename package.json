@@ -1,0 +1,8 @@
+{
+  "name": "morse-mystique-dev",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun dev.ts"
+  }
+}
